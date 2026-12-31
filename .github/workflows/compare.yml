@@ -12,8 +12,10 @@ jobs:
         include:
           - { name: original-1, ref: b5407edbb6a10d535ee1f5accb7b3f9725551793, args: "" }
           - { name: original-2, ref: b5407edbb6a10d535ee1f5accb7b3f9725551793, args: "" }
-          - { name: ours-all, ref: kt, args: "" }
-          - { name: ours-rest, ref: kt, args: "--skip taskbar::launcher" }
+          - { name: original-3, ref: b5407edbb6a10d535ee1f5accb7b3f9725551793, args: "" }
+          - { name: ours-1, ref: kt, args: "" }
+          - { name: ours-2, ref: kt, args: "" }
+          - { name: ours-3, ref: kt, args: "" }
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -21,8 +23,15 @@ jobs:
         with: { ref: "${{ matrix.ref }}" }
       - shell: pwsh
         run: |
-          cargo test --no-fail-fast -- --test-threads=2 ${{ matrix.args }} 2>&1 | Tee-Object tests.txt
-          "exit $LASTEXITCODE" | Add-Content tests.txt
+          cargo test --no-run
+          foreach ($i in 1..8) {
+            "RUN $i" | Add-Content tests.txt
+            cargo test --no-fail-fast -- --test-threads=2 2>&1 | Out-File one.txt
+            $code = $LASTEXITCODE
+            Get-Content one.txt | Select-String 'test result|FAILED|ACCESS_VIOLATION|panicked' | Add-Content tests.txt
+            if ($code -ne 0) { Get-Content one.txt -Tail 14 | Add-Content tests.txt }
+            "exit $code" | Add-Content tests.txt
+          }
           exit 0
       - uses: actions/upload-artifact@v4
         with: { name: "${{ matrix.name }}", path: tests.txt }
