@@ -37,6 +37,8 @@ const SEARCH_W: f32 = 150.0;
 const THUMB_PX: u32 = 256;
 const MAX_THUMBS: usize = 24;
 const SAVE_EVERY_MS: u64 = 1000;
+/// How long a bin (in Notes and Screen time) waits for the confirming second click.
+const CLEAR_CONFIRM_MS: u64 = 3000;
 /// Win+PrtSc saves a picture and copies it too: within this time the two are
 /// the same screenshot.
 const SAME_SHOT_MS: u64 = 10_000;
@@ -102,6 +104,11 @@ pub fn clamp_scroll(offset: f32, count: usize, card: f32, gap: f32, view: f32) -
     offset.clamp(0.0, (content - view).max(0.0))
 }
 
+/// Such a bin clears only on a second click made soon after the first.
+pub fn clear_confirmed(armed_at: Option<u64>, now: u64) -> bool {
+    armed_at.is_some_and(|t| now.saturating_sub(t) <= CLEAR_CONFIRM_MS)
+}
+
 /// Pairs each screenshot Windows saved with its copy on the clipboard,
 /// whichever comes first, so it is in the history once. Each is used up by its
 /// other half: the same screen taken twice is there twice.
@@ -128,14 +135,14 @@ impl Pairs {
         }
         let Some(p) = pixels() else { return false };
         let at = self.saved.iter().position(|(s, _)| *s == p);
-        at.inspect(|&i| drop(self.saved.remove(i))).is_some()
+        at.map(|i| self.saved.remove(i)).is_some()
     }
 
     /// A screenshot was saved: true when it was already added as a copy.
     fn was_copied(&mut self, now: u64, pixels: u64, of_item: impl Fn(u64) -> Option<u64>) -> bool {
         self.forget_old(now);
         let at = self.copied.iter().position(|(id, _)| of_item(*id) == Some(pixels));
-        at.inspect(|&i| drop(self.copied.remove(i))).is_some()
+        at.map(|i| self.copied.remove(i)).is_some()
     }
 }
 
@@ -776,6 +783,13 @@ mod tests {
         assert_eq!(clamp_scroll(1000.0, 5, 100.0, 10.0, 300.0), 240.0);
         assert_eq!(clamp_scroll(100.0, 5, 100.0, 10.0, 300.0), 100.0);
         assert_eq!(clamp_scroll(100.0, 2, 100.0, 10.0, 300.0), 0.0, "fits: no scroll");
+    }
+
+    #[test]
+    fn clear_needs_a_second_click_soon_after_the_first() {
+        assert!(!clear_confirmed(None, 5_000));
+        assert!(clear_confirmed(Some(5_000), 6_000));
+        assert!(!clear_confirmed(Some(5_000), 5_000 + CLEAR_CONFIRM_MS + 1));
     }
 
     #[test]
