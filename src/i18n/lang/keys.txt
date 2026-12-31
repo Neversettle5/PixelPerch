@@ -81,7 +81,6 @@ Clear
 Clear all
 Clear all?
 Clear sky
-Clear unpinned?
 Clear?
 Click
 Click here to give it a star on GitHub
@@ -143,8 +142,11 @@ Date and time
 Date on the island's clock
 Day and month
 Default apps
+Delete all
 Delete it?
 Delete settings and history too
+Delete the whole clipboard?
+Delete unpinned
 Desktop PCs only
 Device Manager
 Disconnect
@@ -266,6 +268,7 @@ It opens PixelPerch's Start, and Win+S its Search, where chosen above
 It starts with Windows, for this account only.
 It stays on your PC. Off in Settings, Tabs.
 Items to keep
+Items: {}. Pinned ones go too. This can't be undone.
 Its icon and percentage
 Its level; a click opens the volume, the wheel over it turns it
 Its settings and history are gone too.

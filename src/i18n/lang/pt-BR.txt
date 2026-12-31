@@ -90,7 +90,6 @@ City	Cidade
 Clear	Limpar
 Clear all	Limpar tudo
 Clear all?	Limpar tudo?
-Clear unpinned?	Limpar não fixados?
 Clear?	Limpar?
 Clicking an item also pastes it where you were typing	Clicar em um item também o cola onde você estava digitando
 Clipboard	Área de transferência
@@ -845,3 +844,7 @@ Pin lyrics over maximised windows	Fixar a letra sobre janelas maximizadas
 Keep closed-island lyrics visible instead of shrinking to a thin line	A ilha fechada continua mostrando a letra em vez de se reduzir a uma linha fina
 Stay visible on notifications	Manter visível com notificações
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	Com Ocultar automaticamente ativado: mantém o dock visível enquanto um aplicativo tiver notificações não lidas ou piscar
+Delete the whole clipboard?	Excluir toda a área de transferência?
+Items: {}. Pinned ones go too. This can't be undone.	Itens: {}. Os fixados também. Isso não pode ser desfeito.
+Delete unpinned	Excluir não fixados
+Delete all	Excluir tudo

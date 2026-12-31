@@ -78,7 +78,6 @@ Clear	נקה
 Clear all	נקה הכול
 Clear all?	לנקות הכול?
 Clear sky	שמיים בהירים
-Clear unpinned?	לנקות את מה שלא הוצמד?
 Clear?	לנקות?
 Click here to give it a star on GitHub	לחצו כאן כדי לתת לו כוכב ב-GitHub
 Click here to rate it in the Microsoft Store	לחצו כאן כדי לדרג ב-Microsoft Store
@@ -846,3 +845,7 @@ Pin lyrics over maximised windows	הצמדת מילות השיר מעל חלונ
 Keep closed-island lyrics visible instead of shrinking to a thin line	כשהאי סגור, הוא ממשיך להציג את מילות השיר במקום להצטמצם לקו דק
 Stay visible on notifications	השאר גלוי בעת התראות
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	כאשר הסתרה אוטומטית פעילה: משאיר את הסרגל גלוי כל עוד לאפליקציה יש התראה שלא נקראה או שהיא מהבהבת
+Delete the whole clipboard?	למחוק את כל הלוח?
+Items: {}. Pinned ones go too. This can't be undone.	פריטים: {}. גם המוצמדים יימחקו. אי אפשר לבטל זאת.
+Delete unpinned	מחק לא מוצמדים
+Delete all	מחק הכול

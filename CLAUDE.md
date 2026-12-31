@@ -406,8 +406,14 @@ it.
   which window is in front, with one in six also at what runs; no web view, few
   dependencies. `scripts\measure.ps1` measures; results go into
   `docs\footprint.md`.
-- **All data next to the exe**, in `data\`, with limits on its size. Private
-  clipboard text is sealed with DPAPI.
+- **All data next to the exe**, in `data\`, with limits on its size. The
+  clipboard's history and its pictures are sealed with DPAPI (`kept::write_sealed`);
+  a picture dragged out is written in the clear to `clipboard\out` first.
+- **This fork (Neversettle5, from 1.4.2):** all of the clipboard sealed, 100 items
+  at first, a question before the clipboard is emptied (`draw_question`), and
+  every Win+PrtSc picture in the history (`clipboard/shots.rs` watches Windows'
+  folder; `Pairs` in `clipboard/panel.rs` keeps the copy and the file from being
+  two items).
 - **Nothing goes online unasked** except the look for updates, which has a
   switch. New services need a row in the README's "What goes online".
 - **No Task Manager or File Explorer of our own** (owner, 2026-12-22). The

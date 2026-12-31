@@ -90,7 +90,6 @@ City	Ciudad
 Clear	Borrar
 Clear all	Borrar todo
 Clear all?	¿Borrar todo?
-Clear unpinned?	¿Borrar no anclados?
 Clear?	¿Borrar?
 Clicking an item also pastes it where you were typing	Al hacer clic en un elemento, también se pega donde escribías
 Clipboard	Portapapeles
@@ -845,3 +844,7 @@ Pin lyrics over maximised windows	Anclar la letra sobre ventanas maximizadas
 Keep closed-island lyrics visible instead of shrinking to a thin line	La isla cerrada sigue mostrando la letra en vez de reducirse a una línea fina
 Stay visible on notifications	Mantener visible con notificaciones
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	Con Ocultar automáticamente activado: mantiene el dock visible mientras una aplicación tenga notificaciones sin leer o parpadee
+Delete the whole clipboard?	¿Eliminar todo el portapapeles?
+Items: {}. Pinned ones go too. This can't be undone.	Elementos: {}. También los anclados. Esto no se puede deshacer.
+Delete unpinned	Eliminar no anclados
+Delete all	Eliminar todo

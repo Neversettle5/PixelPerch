@@ -671,6 +671,7 @@ impl App {
         crate::screentime::watch::set_keep(cfg.screentime.keep.days());
         let panels = arrange_panels(&panel_ids(&cfg), Vec::new(), &tx);
         config::watch::spawn(config::data_dir(), tx.clone());
+        crate::clipboard::shots::spawn(tx.clone());
         crate::render::lost::tell(hwnd);
         let mut app = App {
             started: std::time::Instant::now(),
@@ -1960,6 +1961,7 @@ impl App {
             | AppEvent::TaskSample(_)
             | AppEvent::ScreenTime(_)
             | AppEvent::ClipboardChanged
+            | AppEvent::ScreenshotKept(_)
             | AppEvent::Notifications(_)
             | AppEvent::NotificationAccess(_)
             | AppEvent::Controls(_) => self.route_to_panels(&e),

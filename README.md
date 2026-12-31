@@ -388,7 +388,7 @@ the Store has a folder of its own, which **Settings, Data & about** opens.
 | What | Where |
 |---|---|
 | Settings | `config.toml` |
-| Clipboard history (at most 200 items; pictures at most 200 MB) | `clipboard\` |
+| Clipboard history, always encrypted for your Windows account (at most 100 items unless you choose another number; pictures at most 200 MB) | `clipboard\` |
 | Screenshots, until you delete them | `screenshots\` |
 | Wallpapers you picked, and a copy of your own one | `wallpapers\` |
 | The last things opened from Search | `search.json`, and `dock-search.json` for the dock's own Start and Search |

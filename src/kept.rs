@@ -17,8 +17,13 @@ const SEALED: &[u8] = b"sealed:";
 /// Writes `file` whole or not at all. The Store asks for encryption, so its
 /// copy seals everything for this Windows account.
 pub fn write(file: &Path, bytes: Vec<u8>) -> io::Result<()> {
-    let bytes = if STORE { sealed(&bytes).ok_or_else(|| io::Error::other("not encrypted"))? } else { bytes };
-    write_plain(file, &bytes)
+    if STORE { write_sealed(file, &bytes) } else { write_plain(file, &bytes) }
+}
+
+/// The same, sealed in every copy: the clipboard's history, text and pictures.
+/// What can't be sealed is not written at all.
+pub fn write_sealed(file: &Path, bytes: &[u8]) -> io::Result<()> {
+    write_plain(file, &sealed(bytes).ok_or_else(|| io::Error::other("not encrypted"))?)
 }
 
 /// The same, never sealed: for what other programs or PCs read too.
@@ -119,6 +124,16 @@ mod tests {
         std::fs::write(&file, sealed(br#"["secret"]"#).unwrap()).unwrap();
         assert!(!String::from_utf8_lossy(&std::fs::read(&file).unwrap()).contains("secret"));
         assert_eq!(load::<Vec<String>>(&file), ["secret"]);
+        std::fs::remove_file(&file).unwrap();
+    }
+
+    #[test]
+    fn the_largest_picture_can_be_sealed_and_read_again() {
+        let file = test_file("sealed-large");
+        let bytes: Vec<u8> = (0..crate::clipboard::store::MAX_IMAGE_BYTES).map(|i| (i % 251) as u8).collect();
+        write_sealed(&file, &bytes).unwrap();
+        assert!(std::fs::read(&file).unwrap().starts_with(SEALED));
+        assert!(read(&file).unwrap() == bytes);
         std::fs::remove_file(&file).unwrap();
     }
 

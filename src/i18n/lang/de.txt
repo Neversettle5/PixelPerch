@@ -90,7 +90,6 @@ City	Stadt
 Clear	Löschen
 Clear all	Alle löschen
 Clear all?	Alle löschen?
-Clear unpinned?	Nicht angeheftete löschen?
 Clear?	Löschen?
 Clicking an item also pastes it where you were typing	Ein Klick auf ein Element fügt es auch dort ein, wo Sie geschrieben haben
 Clipboard	Zwischenablage
@@ -845,3 +844,7 @@ Pin lyrics over maximised windows	Songtext über maximierten Fenstern anheften
 Keep closed-island lyrics visible instead of shrinking to a thin line	Die geschlossene Insel zeigt den Songtext weiter an, statt zu einer dünnen Linie zu schrumpfen
 Stay visible on notifications	Bei Benachrichtigungen sichtbar bleiben
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	Bei aktivem automatischem Ausblenden: Dock sichtbar lassen, solange eine App ungelesene Benachrichtigungen hat oder blinkt
+Delete the whole clipboard?	Die ganze Zwischenablage löschen?
+Items: {}. Pinned ones go too. This can't be undone.	Elemente: {}. Auch angeheftete werden gelöscht. Das lässt sich nicht rückgängig machen.
+Delete unpinned	Nicht angeheftete löschen
+Delete all	Alles löschen

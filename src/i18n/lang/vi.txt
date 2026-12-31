@@ -90,7 +90,6 @@ Clear	Xóa
 Clear all	Xóa tất cả
 Clear all?	Xóa tất cả?
 Clear sky	Trời quang
-Clear unpinned?	Xóa các mục chưa ghim?
 Clear?	Xóa?
 Clicking an item also pastes it where you were typing	Nhấp vào một mục cũng sẽ dán nó vào nơi bạn đang gõ
 Clipboard	Bảng nhớ tạm
@@ -845,3 +844,7 @@ Pin lyrics over maximised windows	Ghim lời bài hát trên cửa sổ phóng t
 Keep closed-island lyrics visible instead of shrinking to a thin line	Đảo khi đóng vẫn hiển thị lời bài hát thay vì thu lại thành một đường mảnh
 Stay visible on notifications	Giữ hiển thị khi có thông báo
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	Khi bật Tự động ẩn: giữ thanh dock hiển thị trong khi một ứng dụng có thông báo chưa đọc hoặc nhấp nháy
+Delete the whole clipboard?	Xóa toàn bộ bảng nhớ tạm?
+Items: {}. Pinned ones go too. This can't be undone.	Số mục: {}. Cả mục đã ghim cũng bị xóa. Không thể hoàn tác.
+Delete unpinned	Xóa mục chưa ghim
+Delete all	Xóa tất cả

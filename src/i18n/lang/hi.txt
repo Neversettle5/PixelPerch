@@ -90,7 +90,6 @@ City	शहर
 Clear	साफ़ करें
 Clear all	सभी साफ़ करें
 Clear all?	सभी साफ़ करें?
-Clear unpinned?	अनपिन किए गए साफ़ करें?
 Clear?	साफ़ करें?
 Clicking an item also pastes it where you were typing	आइटम पर क्लिक करने से वह वहीं पेस्ट भी हो जाता है जहाँ आप टाइप कर रहे थे
 Clipboard	क्लिपबोर्ड
@@ -845,3 +844,7 @@ Pin lyrics over maximised windows	अधिकतम आकार की वि�
 Keep closed-island lyrics visible instead of shrinking to a thin line	बंद आइलैंड को पतली लाइन में समेटने के बजाय उस पर गाने के बोल दिखाते रहें
 Stay visible on notifications	सूचनाओं पर दृश्यमान रहें
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	ऑटो-हाइड चालू होने पर: जब तक किसी ऐप में अपठित सूचना हो या वह फ़्लैश कर रहा हो, डॉक को बाहर रखें
+Delete the whole clipboard?	पूरा क्लिपबोर्ड हटाएँ?
+Items: {}. Pinned ones go too. This can't be undone.	आइटम: {}। पिन किए गए भी हट जाएँगे। इसे वापस नहीं लाया जा सकता।
+Delete unpinned	अनपिन किए गए हटाएँ
+Delete all	सब हटाएँ

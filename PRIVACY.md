@@ -11,7 +11,7 @@ PC.
 
 | What | What for | Kept |
 |---|---|---|
-| What you copy | the clipboard history | at most 200 items unless you choose another number, until you delete them |
+| What you copy | the clipboard history | at most 100 items unless you choose another number, until you delete them; encrypted for your Windows account |
 | Your notifications, if Windows gives it access | to show them in the island | not saved |
 | Which app is in front and which run behind it | screen time: names of apps and minutes | 14 days, or up to 2 years if you choose so in Settings, Tabs (on a PC used on less than three days in four weeks: as many days of use), until you delete it |
 | Wi-Fi networks nearby, when you open their list | to show and join them. Windows counts this as your location and asks you first | not saved |
@@ -31,8 +31,13 @@ with the place you typed for the weather.
 In the copy from the Microsoft Store, text that is kept (clipboard, notes,
 reminders, screen time, the shelf, Search and the count of days) is encrypted for your Windows
 account. Copies from password managers are left out unless you switch them on.
-In the copy from GitHub, copies from password managers are encrypted, and you
-can leave them out. Pictures and settings are ordinary files in both.
+In the copy from GitHub, the clipboard's history is encrypted, its pictures too,
+and you can leave out copies from password managers. Settings are ordinary files
+in both. A picture you drag out of the clipboard's tab is written once as an
+ordinary file, which is deleted with the next one or at the next start.
+
+Screenshots taken with Win+PrtSc are read from Windows' Screenshots folder and
+added to the clipboard's history.
 
 A backup (**Settings, Data & about, Export**) is a file you save yourself, where
 you like. It holds your settings, notes, tasks and reminders and isn't encrypted,

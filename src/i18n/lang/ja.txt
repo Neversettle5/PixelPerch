@@ -90,7 +90,6 @@ City	都市
 Clear	クリア
 Clear all	すべてクリア
 Clear all?	すべてクリア？
-Clear unpinned?	固定以外をクリア？
 Clear?	クリア？
 Clicking an item also pastes it where you were typing	項目をクリックすると、入力中の場所にも貼り付けます
 Clipboard	クリップボード
@@ -845,3 +844,7 @@ Pin lyrics over maximised windows	最大化したウィンドウの上に歌詞�
 Keep closed-island lyrics visible instead of shrinking to a thin line	閉じたアイランドを細い線に縮めず、歌詞を表示し続けます
 Stay visible on notifications	通知がある間は表示を維持
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	自動非表示がオンのとき、未読通知または点滅中のアプリがある間はドックを表示したままにします
+Delete the whole clipboard?	クリップボードをすべて削除しますか？
+Items: {}. Pinned ones go too. This can't be undone.	項目数: {}。ピン留めした項目も削除されます。元に戻せません。
+Delete unpinned	固定以外を削除
+Delete all	すべて削除

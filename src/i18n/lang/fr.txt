@@ -90,7 +90,6 @@ City	Ville
 Clear	Effacer
 Clear all	Tout effacer
 Clear all?	Tout effacer ?
-Clear unpinned?	Effacer les éléments non épinglés ?
 Clear?	Effacer ?
 Clicking an item also pastes it where you were typing	Cliquer sur un élément le colle aussi là où vous écriviez
 Clipboard	Presse-papiers
@@ -845,3 +844,7 @@ Pin lyrics over maximised windows	Épingler les paroles au-dessus des fenêtres 
 Keep closed-island lyrics visible instead of shrinking to a thin line	L’îlot fermé continue d’afficher les paroles au lieu de se réduire à une ligne fine
 Stay visible on notifications	Rester visible lors des notifications
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	Avec le masquage automatique activé : garde le dock visible tant qu'une application a une notification non lue ou clignote
+Delete the whole clipboard?	Supprimer tout le presse-papiers ?
+Items: {}. Pinned ones go too. This can't be undone.	Éléments : {}. Les épinglés aussi. Cette action est irréversible.
+Delete unpinned	Supprimer les non épinglés
+Delete all	Tout supprimer

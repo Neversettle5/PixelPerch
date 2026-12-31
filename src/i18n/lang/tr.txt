@@ -92,7 +92,6 @@ Clear	Temizle
 Clear all	Tümünü temizle
 Clear all?	Tümü temizlensin mi?
 Clear sky	Açık
-Clear unpinned?	Sabitlenmemişler temizlensin mi?
 Clear?	Temizlensin mi?
 Clicking an item also pastes it where you were typing	Bir öğeye tıklamak onu yazdığınız yere de yapıştırır
 Clipboard	Pano
@@ -845,3 +844,7 @@ Pin lyrics over maximised windows	Şarkı sözlerini ekranı kaplayan pencereler
 Keep closed-island lyrics visible instead of shrinking to a thin line	Kapalı ada ince bir çizgiye dönüşmek yerine şarkı sözlerini göstermeye devam eder
 Stay visible on notifications	Bildirimlerde görünür kal
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	Otomatik gizleme açıkken: bir uygulamanın okunmamış bildirimi varken veya yanıp sönerken görev çubuğunu görünür tutar
+Delete the whole clipboard?	Tüm pano silinsin mi?
+Items: {}. Pinned ones go too. This can't be undone.	Öğe: {}. Sabitlenenler de silinir. Bu geri alınamaz.
+Delete unpinned	Sabitlenmemişleri sil
+Delete all	Tümünü sil

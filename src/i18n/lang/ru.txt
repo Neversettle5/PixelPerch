@@ -90,7 +90,6 @@ City	Город
 Clear	Очистить
 Clear all	Очистить все
 Clear all?	Очистить все?
-Clear unpinned?	Очистить незакрепленные?
 Clear?	Очистить?
 Clicking an item also pastes it where you were typing	Щелчок по элементу также вставляет его туда, где вы печатали
 Clipboard	Буфер обмена
@@ -845,3 +844,7 @@ Pin lyrics over maximised windows	Закрепить текст песни по�
 Keep closed-island lyrics visible instead of shrinking to a thin line	Закрытый остров продолжает показывать текст песни вместо того, чтобы сворачиваться в тонкую линию
 Stay visible on notifications	Оставлять видимой при уведомлениях
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	При включённом автоскрытии: держать панель открытой, пока у приложения есть непрочитанное уведомление или оно мигает
+Delete the whole clipboard?	Удалить весь буфер обмена?
+Items: {}. Pinned ones go too. This can't be undone.	Элементов: {}. Закреплённые тоже. Это нельзя отменить.
+Delete unpinned	Удалить незакреплённые
+Delete all	Удалить всё

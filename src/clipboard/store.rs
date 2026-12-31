@@ -114,6 +114,11 @@ impl ClipStore {
         self.items.remove(at).image_file
     }
 
+    /// Empties the history, pinned items too; returns the image files.
+    pub fn clear_all(&mut self) -> Vec<String> {
+        self.items.drain(..).filter_map(|i| i.image_file).collect()
+    }
+
     pub fn clear_unpinned(&mut self) -> Vec<String> {
         let mut dropped = Vec::new();
         self.items.retain(|i| {
@@ -139,13 +144,14 @@ impl ClipStore {
             .collect()
     }
 
-    /// Writes `<path>.tmp`, then renames it over `path`.
+    /// Writes `<path>.tmp`, then renames it over `path`. All of it is
+    /// encrypted for this Windows account.
     /// A private item's text and file names are sealed (DPAPI) first; what
     /// fails to seal is left out rather than written in the clear.
     pub fn save(&self, path: &Path) -> io::Result<()> {
         let items: Vec<ClipItem> = self.items.iter().filter_map(|i| if i.private { sealed(i) } else { Some(i.clone()) }).collect();
         let json = serde_json::to_vec(&items).map_err(io::Error::other)?;
-        kept::write(path, json)
+        kept::write_sealed(path, &json)
     }
 
     /// A missing or unreadable file gives an empty history.
@@ -374,6 +380,31 @@ mod tests {
         assert_eq!(s.remove(1), Some("a.png".into()));
         assert_eq!(s.clear_unpinned(), vec!["b.png".to_string()]);
         assert_eq!(s.items.len(), 1);
+    }
+
+    #[test]
+    fn clearing_all_takes_pinned_items_too() {
+        let mut s = ClipStore::new(10);
+        s.add(image(1, "a.png"));
+        s.pin(1, true);
+        s.add(text(2, "b"));
+        assert_eq!(s.clear_all(), vec!["a.png".to_string()]);
+        assert!(s.items.is_empty());
+    }
+
+    #[test]
+    fn nothing_that_was_copied_can_be_read_in_the_file_and_older_plain_ones_still_load() {
+        let d = temp_dir("sealed");
+        let path = d.join("clipboard.json");
+        let mut s = ClipStore::new(10);
+        s.add(text(1, "an ordinary sentence"));
+        // As 1.4.2 wrote it.
+        std::fs::write(&path, serde_json::to_vec(&s.items).unwrap()).unwrap();
+        assert_eq!(ClipStore::load(&path, 10).items, s.items);
+        s.save(&path).unwrap();
+        assert!(!String::from_utf8_lossy(&std::fs::read(&path).unwrap()).contains("ordinary"));
+        assert_eq!(ClipStore::load(&path, 10).items, s.items);
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

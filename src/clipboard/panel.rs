@@ -13,10 +13,12 @@ use windows::Win32::System::SystemInformation::GetTickCount64;
 use super::dragout::{self, DragPayload};
 use super::imaging;
 use crate::i18n::{tr, trf};
+use super::shots::{self, Shot};
 use super::store::{ClipItem, ClipKind, ClipStore, MAX_IMAGE_BYTES, MAX_IMAGE_DIR_BYTES, accept_text, classify_text, prune_images};
 use super::watch::{self, Captured, Payload};
 use crate::config::Rgba;
 use crate::events::AppEvent;
+use crate::kept;
 use crate::layout::RectF;
 use crate::log;
 use crate::panels::{Ctx, Panel, PanelId};
@@ -35,8 +37,10 @@ const SEARCH_W: f32 = 150.0;
 const THUMB_PX: u32 = 256;
 const MAX_THUMBS: usize = 24;
 const SAVE_EVERY_MS: u64 = 1000;
-/// How long the bin waits for the confirming second click.
-const CLEAR_CONFIRM_MS: u64 = 3000;
+/// Win+PrtSc saves a picture and copies it too: within this time the two are
+/// the same screenshot.
+const SAME_SHOT_MS: u64 = 10_000;
+const ASK_BUTTON_H: f32 = 30.0;
 const DANGER: Rgba = Rgba(0xFF, 0x45, 0x3A, 0xFF);
 const WHEEL_STEP: f32 = 60.0;
 
@@ -70,7 +74,11 @@ pub enum ClipAction {
     Copy(u64),
     Pin(u64, bool),
     Delete(u64),
-    ClearUnpinned,
+    /// The bin: asks first.
+    AskClear,
+    CancelClear,
+    /// The answer; `pinned`: those too.
+    Clear { pinned: bool },
     TogglePause,
     /// Keep no more copies from the app item `0` came from (#22).
     SkipApp(u64),
@@ -94,9 +102,41 @@ pub fn clamp_scroll(offset: f32, count: usize, card: f32, gap: f32, view: f32) -
     offset.clamp(0.0, (content - view).max(0.0))
 }
 
-/// The bin clears only on a second click made soon after the first.
-pub fn clear_confirmed(armed_at: Option<u64>, now: u64) -> bool {
-    armed_at.is_some_and(|t| now.saturating_sub(t) <= CLEAR_CONFIRM_MS)
+/// Pairs each screenshot Windows saved with its copy on the clipboard,
+/// whichever comes first, so it is in the history once. Each is used up by its
+/// other half: the same screen taken twice is there twice.
+#[derive(Default)]
+struct Pairs {
+    /// Items that came from the clipboard, and when.
+    copied: Vec<(u64, u64)>,
+    /// Pictures that came from the folder (`shots::pixels_of`), and when.
+    saved: Vec<(u64, u64)>,
+}
+
+impl Pairs {
+    fn forget_old(&mut self, now: u64) {
+        self.copied.retain(|(_, at)| now.saturating_sub(*at) <= SAME_SHOT_MS);
+        self.saved.retain(|(_, at)| now.saturating_sub(*at) <= SAME_SHOT_MS);
+    }
+
+    /// A picture was copied: true when it was already added from the folder.
+    /// `pixels` is only asked when there is something to compare with.
+    fn was_saved(&mut self, now: u64, pixels: impl FnOnce() -> Option<u64>) -> bool {
+        self.forget_old(now);
+        if self.saved.is_empty() {
+            return false;
+        }
+        let Some(p) = pixels() else { return false };
+        let at = self.saved.iter().position(|(s, _)| *s == p);
+        at.inspect(|&i| drop(self.saved.remove(i))).is_some()
+    }
+
+    /// A screenshot was saved: true when it was already added as a copy.
+    fn was_copied(&mut self, now: u64, pixels: u64, of_item: impl Fn(u64) -> Option<u64>) -> bool {
+        self.forget_old(now);
+        let at = self.copied.iter().position(|(id, _)| of_item(*id) == Some(pixels));
+        at.inspect(|&i| drop(self.copied.remove(i))).is_some()
+    }
 }
 
 /// The host of a link, for the card's headline.
@@ -124,6 +164,16 @@ fn dir() -> PathBuf {
     d
 }
 
+/// Pictures are encrypted in the history, but what is dragged out has to be a
+/// file others can read. It lies here until the next one, or the next start.
+fn out_dir() -> PathBuf {
+    crate::config::data_dir().join("clipboard").join("out")
+}
+
+fn read_picture(file: &str) -> std::io::Result<Vec<u8>> {
+    kept::read(&dir().join("images").join(file))
+}
+
 fn file_name(path: &str) -> &str {
     path.rsplit(['\\', '/']).next().unwrap_or(path)
 }
@@ -139,14 +189,18 @@ pub struct ClipPanel {
     dirty: bool,
     last_save: u64,
     max_items: usize,
-    /// When the bin was clicked once; a second click soon after clears.
-    clear_armed: Option<u64>,
+    /// The bin was clicked: the question is on the tab in place of the cards.
+    asking: bool,
+    pairs: Pairs,
 }
 
 impl ClipPanel {
     pub fn new() -> Self {
-        let max = crate::config::ClipboardCfg::default().max_items;
+        // All of it: how many are kept is only known once there is a config
+        // (`follow_limit`), and the usual number may be less than was chosen.
+        let max = usize::MAX;
         let store = ClipStore::load(&dir().join("history.json"), max);
+        let _ = std::fs::remove_dir_all(out_dir());
         let next_id = store.items.iter().map(|i| i.id).max().unwrap_or(0) + 1;
         ClipPanel {
             store,
@@ -159,7 +213,17 @@ impl ClipPanel {
             dirty: false,
             last_save: 0,
             max_items: max,
-            clear_armed: None,
+            asking: false,
+            pairs: Pairs::default(),
+        }
+    }
+
+    /// Keeps as many items as Settings says.
+    fn follow_limit(&mut self, max: usize) {
+        if self.max_items != max {
+            self.max_items = max;
+            let dropped = self.store.set_max(max);
+            self.delete_files(dropped);
         }
     }
 
@@ -223,16 +287,50 @@ impl ClipPanel {
                         return;
                     }
                 };
-                let name = format!("{id}.png");
-                if let Err(e) = std::fs::write(dir().join("images").join(&name), &png) {
-                    log::debug(&format!("clipboard image save failed: {e}"));
+                let now = tick_ms();
+                if self.pairs.was_saved(now, || shots::pixels_of(&png)) {
                     return;
                 }
-                ClipItem { image_file: Some(name), ..self.item(id, ClipKind::Image) }
+                let Some(item) = self.picture(id, &png) else { return };
+                self.pairs.copied.push((id, now));
+                item
             }
         };
+        self.keep(ClipItem { private, app, ..item }, dev);
+    }
+
+    /// Win+PrtSc: the picture Windows saved, unless its copy is here already.
+    fn add_shot(&mut self, shot: &Shot, dev: &RenderDevice) -> bool {
+        let now = tick_ms();
+        let items = &self.store.items;
+        let of_item = |id: u64| {
+            let file = items.iter().find(|i| i.id == id)?.image_file.as_deref()?;
+            shots::pixels_of(&read_picture(file).ok()?)
+        };
+        if self.pairs.was_copied(now, shot.pixels, of_item) {
+            return false;
+        }
+        let Some(item) = self.picture(self.next_id, &shot.png) else { return false };
+        self.pairs.saved.push((shot.pixels, now));
+        self.keep(item, dev);
+        true
+    }
+
+    /// A new item for a picture, once it is in its folder.
+    fn picture(&self, id: u64, png: &[u8]) -> Option<ClipItem> {
+        let name = format!("{id}.png");
+        if let Err(e) = kept::write_sealed(&dir().join("images").join(&name), png) {
+            log::debug(&format!("clipboard image save failed: {e}"));
+            return None;
+        }
+        Some(ClipItem { image_file: Some(name), ..self.item(id, ClipKind::Image) })
+    }
+
+    /// Puts a new item (`next_id`) on top.
+    fn keep(&mut self, item: ClipItem, dev: &RenderDevice) {
+        let id = item.id;
         self.next_id += 1;
-        let dropped = self.store.add(ClipItem { private, app, ..item });
+        let dropped = self.store.add(item);
         self.delete_files(dropped);
         self.prune_image_dir();
         self.load_thumb(id, dev);
@@ -247,7 +345,7 @@ impl ClipPanel {
         }
         let Some(item) = self.store.items.iter().find(|i| i.id == id) else { return };
         let bmp = match (&item.kind, &item.image_file, item.files.first()) {
-            (ClipKind::Image, Some(f), _) => std::fs::read(dir().join("images").join(f))
+            (ClipKind::Image, Some(f), _) => read_picture(f)
                 .ok()
                 .and_then(|b| decode_art(dev, &b, THUMB_PX).ok())
                 .map(|a| a.bitmap),
@@ -271,7 +369,7 @@ impl ClipPanel {
             ClipKind::Files => watch::write(hwnd, Payload::Files(&item.files), item.private),
             ClipKind::Image => {
                 let Some(f) = &item.image_file else { return false };
-                match std::fs::read(dir().join("images").join(f)) {
+                match read_picture(f) {
                     Ok(png) => match imaging::png_to_dib(&png) {
                         Ok(dib) => watch::write(hwnd, Payload::Image { png: &png, dib: &dib }, item.private),
                         Err(e) => Err(e),
@@ -300,8 +398,10 @@ impl ClipPanel {
 
     fn drag_out(&mut self, id: u64) {
         let Some(item) = self.store.items.iter().find(|i| i.id == id).cloned() else { return };
-        let image_path: Vec<String> =
-            item.image_file.iter().map(|f| dir().join("images").join(f).to_string_lossy().into_owned()).collect();
+        let image_path = match item.image_file.as_deref().map(readable_copy).transpose() {
+            Ok(p) => Vec::from_iter(p),
+            Err(e) => return log::debug(&format!("clipboard image not dragged: {e}")),
+        };
         let res = match item.kind {
             ClipKind::Text | ClipKind::Link => dragout::drag(DragPayload::Text(item.text.as_deref().unwrap_or("")), DROPEFFECT_COPY),
             ClipKind::Files => dragout::drag(DragPayload::Files(&item.files), DROPEFFECT_COPY),
@@ -309,6 +409,34 @@ impl ClipPanel {
         };
         if let Err(e) = res {
             log::debug(&format!("drag out failed: {e}"));
+        }
+    }
+
+    /// The question before anything is deleted, in place of the cards. Its
+    /// buttons are far from the bin: a double click there answers nothing.
+    fn draw_question(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
+        let theme = p.theme.clone();
+        let top = r.y + (r.h - 92.0).max(0.0) / 2.0;
+        let t = TextStyle { size: 15.0, weight: 700, color: theme.text, align: Align::Center, ..TextStyle::default() };
+        p.text(tr("Delete the whole clipboard?"), RectF { y: top, h: 22.0, ..r }, &t);
+        let s = TextStyle { size: 12.0, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
+        p.text(&trf("Items: {}. Pinned ones go too. This can't be undone.", &[&self.store.items.len()]), RectF { y: top + 26.0, h: 18.0, ..r }, &s);
+        let white = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
+        let mut buttons = vec![(tr("Cancel"), faint(theme.text, 0x1F), theme.text, ClipAction::CancelClear)];
+        if self.store.items.iter().any(|i| i.pinned) {
+            buttons.push((tr("Delete unpinned"), faint(DANGER, 0x33), DANGER, ClipAction::Clear { pinned: false }));
+        }
+        buttons.push((tr("Delete all"), DANGER, white, ClipAction::Clear { pinned: true }));
+        let st = |color| TextStyle { size: 12.0, weight: 600, color, align: Align::Center, ..TextStyle::default() };
+        let wide: Vec<f32> = buttons.iter().map(|b| (p.text_width(b.0, &st(b.2)).ceil() + 32.0).max(96.0)).collect();
+        let gap = 12.0;
+        let mut x = r.x + (r.w - wide.iter().sum::<f32>() - gap * (wide.len() - 1) as f32) / 2.0;
+        for ((words, back, ink, does), w) in buttons.into_iter().zip(wide) {
+            let b = RectF { x, y: top + 60.0, w, h: ASK_BUTTON_H };
+            p.round_rect(b, ASK_BUTTON_H / 2.0, back);
+            p.text(words, b, &st(ink));
+            hits.push(HitRegion { rect: b, action: Action::Clip(does), drag: false });
+            x += w + gap;
         }
     }
 
@@ -336,21 +464,9 @@ impl ClipPanel {
         }
         // Right side: pause, clear, search.
         let right = r.x + r.w;
-        let armed = clear_confirmed(self.clear_armed, tick_ms());
-        let clear = if armed {
-            let st = TextStyle { size: 11.0, weight: 600, color: DANGER, align: Align::Center, ..TextStyle::default() };
-            let words = tr("Clear unpinned?");
-            let w = (p.text_width(words, &st).ceil() + 20.0).max(104.0);
-            let c = RectF { x: right - w, y: r.y, w, h: r.h };
-            p.round_rect(c, r.h / 2.0, faint(DANGER, 0x33));
-            p.text(words, c, &st);
-            c
-        } else {
-            let c = RectF { x: right - 24.0, y: r.y, w: 24.0, h: r.h };
-            p.icon(GLYPH_DELETE, c, 12.0, theme.subtext);
-            c
-        };
-        hits.push(HitRegion { rect: clear, action: Action::Clip(ClipAction::ClearUnpinned), drag: false });
+        let clear = RectF { x: right - 24.0, y: r.y, w: 24.0, h: r.h };
+        p.icon(GLYPH_DELETE, clear, 12.0, if self.asking { DANGER } else { theme.subtext });
+        hits.push(HitRegion { rect: clear, action: Action::Clip(ClipAction::AskClear), drag: false });
         let pause = RectF { x: clear.x - 26.0, w: 24.0, ..clear };
         let (g, c) = if self.paused { (GLYPH_RECORD, theme.accent) } else { (GLYPH_PAUSE, theme.subtext) };
         p.icon(g, pause, 12.0, c);
@@ -460,6 +576,7 @@ impl Panel for ClipPanel {
     }
 
     fn on_open(&mut self, ctx: &mut Ctx) {
+        self.follow_limit(ctx.cfg.clipboard.max_items);
         let ids: Vec<u64> = self.store.items.iter().take(MAX_THUMBS).map(|i| i.id).collect();
         for id in ids {
             self.load_thumb(id, ctx.dev);
@@ -468,7 +585,7 @@ impl Panel for ClipPanel {
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.search.release();
-        self.clear_armed = None;
+        self.asking = false;
         self.save(true);
     }
 
@@ -476,6 +593,9 @@ impl Panel for ClipPanel {
         let head = RectF { h: HEAD_H, ..area };
         self.draw_head(p, head, hits);
         let strip = RectF { y: area.y + HEAD_H + 10.0, h: area.h - HEAD_H - 12.0, ..area };
+        if self.asking {
+            return self.draw_question(p, strip, hits);
+        }
         let shown: Vec<ClipItem> = self.store.search(&self.search.text, self.tab).into_iter().cloned().collect();
         if shown.is_empty() {
             self.draw_empty(p, strip);
@@ -499,7 +619,10 @@ impl Panel for ClipPanel {
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Clip(a) = a else { return false };
+        // Anything else that is clicked is a No.
+        self.asking = matches!(a, ClipAction::AskClear) && !self.store.items.is_empty();
         match a {
+            ClipAction::AskClear | ClipAction::CancelClear => {}
             ClipAction::Tab(k) => {
                 self.tab = *k;
                 self.scroll = 0.0;
@@ -545,15 +668,13 @@ impl Panel for ClipPanel {
                 self.dirty = true;
                 self.save(false);
             }
-            ClipAction::ClearUnpinned => {
-                if !clear_confirmed(self.clear_armed, tick_ms()) {
-                    self.clear_armed = Some(tick_ms());
-                    return true;
-                }
-                self.clear_armed = None;
-                let files = self.store.clear_unpinned();
+            ClipAction::Clear { pinned } => {
+                let files = if *pinned { self.store.clear_all() } else { self.store.clear_unpinned() };
                 self.delete_files(files);
-                self.thumbs.retain(|_, _| false);
+                let _ = std::fs::remove_dir_all(out_dir());
+                let left: Vec<u64> = self.store.items.iter().map(|i| i.id).collect();
+                self.thumbs.retain(|id, _| left.contains(id));
+                self.scroll = 0.0;
                 self.dirty = true;
                 self.save(true);
             }
@@ -564,12 +685,12 @@ impl Panel for ClipPanel {
     }
 
     fn on_event(&mut self, e: &AppEvent, ctx: &mut Ctx) -> bool {
-        if !matches!(e, AppEvent::ClipboardChanged) || !ctx.cfg.clipboard.enabled {
+        if !matches!(e, AppEvent::ClipboardChanged | AppEvent::ScreenshotKept(_)) || !ctx.cfg.clipboard.enabled {
             return false;
         }
-        if self.max_items != ctx.cfg.clipboard.max_items {
-            self.max_items = ctx.cfg.clipboard.max_items;
-            self.store.set_max(self.max_items);
+        self.follow_limit(ctx.cfg.clipboard.max_items);
+        if let AppEvent::ScreenshotKept(shot) = e {
+            return !self.paused && self.add_shot(shot, ctx.dev);
         }
         match watch::read(ctx.hwnd, self.paused, ctx.cfg.clipboard.capture_private, &ctx.cfg.clipboard.skip_apps) {
             Some((c, private, app)) => {
@@ -620,6 +741,16 @@ impl Drop for ClipPanel {
     }
 }
 
+/// Writes a kept picture where the app it is dropped on can read it; its path.
+fn readable_copy(file: &str) -> std::io::Result<String> {
+    let out = out_dir();
+    let _ = std::fs::remove_dir_all(&out);
+    std::fs::create_dir_all(&out)?;
+    let to = out.join(file);
+    std::fs::write(&to, read_picture(file)?)?;
+    Ok(to.to_string_lossy().into_owned())
+}
+
 fn overlaps(a: RectF, b: RectF) -> bool {
     a.x < b.x + b.w && a.x + a.w > b.x
 }
@@ -648,10 +779,42 @@ mod tests {
     }
 
     #[test]
-    fn clear_needs_a_second_click_soon_after_the_first() {
-        assert!(!clear_confirmed(None, 5_000));
-        assert!(clear_confirmed(Some(5_000), 6_000));
-        assert!(!clear_confirmed(Some(5_000), 5_000 + CLEAR_CONFIRM_MS + 1));
+    fn a_screenshot_and_its_copy_are_one_whichever_comes_first() {
+        let mut p = Pairs::default();
+        // The copy first (item 1 shows picture 7), then the file.
+        assert!(!p.was_saved(1_000, || Some(7)));
+        p.copied.push((1, 1_000));
+        let of_item = |id: u64| (id == 1).then_some(7);
+        assert!(p.was_copied(1_200, 7, of_item));
+        // The same screen again: the first copy is used up.
+        assert!(!p.was_copied(1_400, 7, of_item));
+        p.saved.push((7, 1_400));
+        assert!(p.was_saved(1_600, || Some(7)));
+        assert!(!p.was_saved(1_700, || Some(7)));
+    }
+
+    #[test]
+    fn an_older_or_another_picture_is_no_pair() {
+        let mut p = Pairs::default();
+        p.saved.push((7, 1_000));
+        assert!(!p.was_saved(1_100, || Some(8)));
+        assert!(!p.was_saved(1_000 + SAME_SHOT_MS + 1, || Some(7)));
+        assert!(!p.was_saved(99_000, || panic!("nothing to compare with")));
+    }
+
+    #[test]
+    fn ten_quick_screenshots_are_ten_items_even_when_most_copies_were_missed() {
+        let mut p = Pairs::default();
+        let mut items = 0;
+        for shot in 0..10u64 {
+            if !p.was_copied(shot * 100, shot, |_| None) {
+                p.saved.push((shot, shot * 100));
+                items += 1;
+            }
+        }
+        // Only the last one was still on the clipboard when it was read.
+        assert!(p.was_saved(1_100, || Some(9)));
+        assert_eq!(items, 10);
     }
 
     #[test]
@@ -680,5 +843,9 @@ mod tests {
             c.thumbs.insert(2, shot::landscape(p, 320, 200, 1));
             c.draw(p, area, hits);
         });
+        c.asking = true;
+        shot::tab_as("clipboard-clear", PanelId::Clipboard, |p, area, hits| c.draw(p, area, hits));
+        c.store = ClipStore::new(50);
+        c.dirty = false;
     }
 }

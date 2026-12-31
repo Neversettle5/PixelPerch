@@ -466,7 +466,7 @@ pub struct ClipboardCfg {
 
 impl Default for ClipboardCfg {
     fn default() -> Self {
-        Self { enabled: true, max_items: 200, capture_private: !crate::store::STORE, paste_on_click: true, skip_apps: Vec::new() }
+        Self { enabled: true, max_items: 100, capture_private: !crate::store::STORE, paste_on_click: true, skip_apps: Vec::new() }
     }
 }
 
@@ -1422,7 +1422,7 @@ speed = \"quick\"
         assert_eq!(c.panels, PANELS);
         assert_eq!(c.theme, "glass");
         assert!(!c.music.lyrics);
-        assert_eq!(c.clipboard.max_items, 200);
+        assert_eq!(c.clipboard.max_items, 100);
         assert_eq!(c.island.collapsed_w, 200.0);
         assert_eq!(c.island.shape, Shape::Hanging);
     }

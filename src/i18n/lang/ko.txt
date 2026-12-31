@@ -90,7 +90,6 @@ City	도시
 Clear	지우기
 Clear all	모두 지우기
 Clear all?	모두 지울까요?
-Clear unpinned?	고정 안 된 항목을 지울까요?
 Clear?	지울까요?
 Clicking an item also pastes it where you were typing	항목을 클릭하면 입력하던 곳에 바로 붙여 넣습니다
 Clipboard	클립보드
@@ -845,3 +844,7 @@ Pin lyrics over maximised windows	최대화된 창 위에 가사 고정
 Keep closed-island lyrics visible instead of shrinking to a thin line	닫힌 아일랜드를 얇은 선으로 줄이지 않고 가사를 계속 표시합니다
 Stay visible on notifications	알림 시 계속 표시
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	자동 숨기기가 켜져 있을 때 읽지 않은 알림이 있거나 깜박이는 앱이 있으면 독을 계속 표시합니다
+Delete the whole clipboard?	클립보드를 모두 삭제할까요?
+Items: {}. Pinned ones go too. This can't be undone.	항목: {}개. 고정된 항목도 삭제됩니다. 되돌릴 수 없습니다.
+Delete unpinned	고정 안 된 항목 삭제
+Delete all	모두 삭제

@@ -101,6 +101,8 @@ pub enum AppEvent {
     ScreenTime(crate::screentime::News),
     /// The Windows clipboard changed (read it on the UI thread).
     ClipboardChanged,
+    /// Win+PrtSc saved a screenshot.
+    ScreenshotKept(crate::clipboard::shots::Shot),
     /// Every notification Windows currently holds.
     Notifications(Vec<crate::notifications::store::NotifItem>),
     /// Whether Windows allowed reading notifications.

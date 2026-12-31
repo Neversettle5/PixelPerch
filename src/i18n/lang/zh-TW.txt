@@ -90,7 +90,6 @@ City	城市
 Clear	清除
 Clear all	全部清除
 Clear all?	全部清除？
-Clear unpinned?	清除未固定項？
 Clear?	清除？
 Clicking an item also pastes it where you were typing	按一下項目時，也會將其貼上到你正在輸入的位置
 Clipboard	剪貼簿
@@ -845,3 +844,7 @@ Pin lyrics over maximised windows	在最大化的視窗上方固定歌詞
 Keep closed-island lyrics visible instead of shrinking to a thin line	靈動島收起後仍會顯示歌詞，不會縮成一條細線
 Stay visible on notifications	有通知時保持顯示
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	開啟自動隱藏時：只要應用程式有未讀通知或正在閃爍，就保持 Dock 可見
+Delete the whole clipboard?	刪除整個剪貼簿？
+Items: {}. Pinned ones go too. This can't be undone.	項目：{}。已固定的也會刪除，且無法復原。
+Delete unpinned	刪除未固定項
+Delete all	全部刪除
